@@ -5,6 +5,7 @@
 
 int main() {
     srand(time(NULL));
+    initAffichage();
     menu();
     // Initialisation d'une nouvelle partie.
     Sudoku* s = NULL;
