@@ -200,6 +200,7 @@ int saisieChiffre(int *chiffre)
 {
     int choix;
 
+    zoneSaisie();
     printf("Chiffre (1-9, 0 pour revenir a la colonne) : ");
     choix = lireChoix(0, 9);
 
@@ -222,6 +223,7 @@ int saisieColonne(int *colonne, int *chiffre)
 
     while (1)
     {
+        zoneSaisie();
         printf("Colonne (1-9, 0 pour revenir a la ligne) : ");
         choix = lireChoix(0, 9);
 
@@ -229,9 +231,13 @@ int saisieColonne(int *colonne, int *chiffre)
             return SAISIE_EOF;
 
         if (choix == 0)
-            return SAISIE_RETOUR;
+            {
+                surlignerColonne(0); //on renvient à la ligne : on enleve la colonne
+                return SAISIE_RETOUR;
+            }
 
         *colonne = choix;
+        surlignerColonne(choix);
 
         resultat = saisieChiffre(chiffre);
 
@@ -251,6 +257,7 @@ int saisieLigne(int *ligne, int *colonne, int *chiffre)
 
     while (1)
     {
+        zoneSaisie();
         printf("Ligne (1-9, 0 pour revenir a la partie) : ");
         choix = lireChoix(0, 9);
 
@@ -258,9 +265,14 @@ int saisieLigne(int *ligne, int *colonne, int *chiffre)
             return SAISIE_EOF;
 
         if (choix == 0)
-            return SAISIE_RETOUR;
+            {
+                effacerSurbrillance(); // retour à la partie
+                return SAISIE_RETOUR;
+            }
+
 
         *ligne = choix;
+        surlignerLigne(choix);
 
         resultat = saisieColonne(colonne, chiffre);
 
@@ -309,15 +321,15 @@ int saisiePartie(Sudoku *s)
     if (s == NULL)
         return SAISIE_RETOUR;
 
+    afficherPartie(s);
     while (1)
     {
-        printf("\n");
-        afficherPartie(s);
-        printf("\n\n");
+        afficherInfos();
+        zoneSaisie();
 
         if (grilleComplete(s))
         {
-            printf("Bravo, la grille est terminee !\n");
+            afficherMessage("Bravo, la grille est terminee !", 1);
             finDePartie();
             return SAISIE_RETOUR;
         }
@@ -348,11 +360,18 @@ int saisiePartie(Sudoku *s)
             obtenirValeur(s, ligne - 1, colonne - 1, &valeur);
 
             if (valeur != 0)
-                printf("\nCette case est deja remplie.\n");
+                afficherMessage("Cette case est deja remplie.", 0);
             else if (placerChiffre(s, ligne - 1, colonne - 1, chiffre))
-                printf("\nChiffre place !\n");
+            {
+                afficherCase(ligne, colonne);
+                afficherMessage("Chiffre place !", 1);
+            }
+
             else
-                printf("\nCe n'est pas le bon chiffre pour cette case.\n");
+                afficherMessage("Ce n'est pas le bon chiffre pour cette case.", 0);
+
+            effacerSurbrillance();
+            afficherInfos();
         }
     }
 }
