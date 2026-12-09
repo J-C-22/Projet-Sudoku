@@ -12,6 +12,7 @@
 // - grilleComplete deplacee dans donnees, finDePartie deplacee dans affichage.
 // - finDePartie et menuQuitter utilisent afficherMessage au lieu de printf.
 // - testerFinPartie + afficherFinPartie : grille finie -> temps, erreurs, 1 menu principal / 2 quitter (constantes PARTIE_*).
+// - saisieColonne / saisieLigne : surlignerColonne(0) / surlignerLigne(0) quand on revient en arriere.
 
 // Valeurs de retour de menuDifficulte().
 #define DIFFICULTE_CHOISIE 0
@@ -326,6 +327,9 @@ int saisieColonne(int *colonne, int *chiffre)
         // RETOUR : on reste ici et on redemande la colonne.
         if (resultat != SAISIE_RETOUR)
             return resultat;
+
+        // Retour depuis le chiffre : on enlève la colonne, seule la ligne reste en surbrillance.
+        surlignerColonne(0);
     }
 }
 
@@ -361,6 +365,9 @@ int saisieLigne(int *ligne, int *colonne, int *chiffre)
         // RETOUR : on reste ici et on redemande la ligne.
         if (resultat != SAISIE_RETOUR)
             return resultat;
+
+        // Retour depuis la colonne : on enlève la ligne, plus rien n'est en surbrillance.
+        surlignerLigne(0);
     }
 }
 
