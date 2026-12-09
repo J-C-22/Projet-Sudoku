@@ -7,6 +7,8 @@ int main() {
     srand(time(NULL));
     initAffichage();
     menu();
+
+    /*
     // Initialisation d'une nouvelle partie.
     Sudoku* s = NULL;
     if (!initSudoku(&s, "grille1.txt", FACILE)) {
@@ -72,5 +74,6 @@ int main() {
     // Libération de la mémoire.
     free(s);
     free(s2);
+    */
     return 1;
 }

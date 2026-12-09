@@ -20,8 +20,8 @@ void afficherDifficulte();  // Menu de choix de la difficulté
 void afficherErreur();      // Petit "✗" rouge, suivi du message écrit par l'appelant
 
 /* ---------- Partie ----------
-   afficherPartie dessine l'écran de jeu UNE SEULE FOIS. Ensuite on ne
-   redessine que ce qui change, à sa place, grâce aux fonctions ci-dessous.
+   Les fonctions ci-dessous notent ce qui change (surbrillance, message...),
+   puis zoneSaisie() efface l'écran et redessine toute la partie.
    Les numéros de ligne / colonne vont de 1 à 9 (comme ce que tape le joueur). */
 
 void afficherPartie(Sudoku* s);     // Efface l'écran, dessine la grille complète et mémorise la partie affichée
