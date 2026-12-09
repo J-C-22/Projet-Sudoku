@@ -14,6 +14,8 @@ int menuDifficulte(void); // Affiche le menu de sélection de difficulté, puis 
 
 int lireChoix(int min, int max); // Sécurise la saisie utilisateur. Retourne l'entier saisi s'il est valide (entre min et max), -1 si la lecture échoue.
 
+int testerFinPartie(Sudoku *s); // Si la grille est complète : affiche l'écran de fin (temps, erreurs) et demande 1 = menu principal, 2 = quitter.
+
 int saisiePartie(Sudoku *s); // Gère le déroulement de la partie : 0 = fin de partie, 1 = appelle saisieLigne.
 
 int saisieLigne(int *ligne, int *colonne, int *chiffre); // Demande la ligne (1-9), puis appelle saisieColonne. Retourne à saisiePartie si 0.

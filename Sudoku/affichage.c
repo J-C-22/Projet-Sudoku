@@ -208,3 +208,23 @@ void finDePartie(void)
 {
     afficherMessage("Fin de partie", 1);
 }
+
+
+/* ---------- Fin de partie ---------- */
+
+// Écran de fin : temps écoulé, nombre d'erreurs, puis choix retour au menu / quitter.
+void afficherFinPartie(Sudoku* s){
+    long t = 0;
+    obtenirTempsEcoule(s, &t);
+    effacerEcran();
+    titre();
+    trait();
+    printf("                         " VERT GRAS "Bravo, la grille est terminée !" RESET "\n\n");
+    printf("                         " GRIS "temps " VERT "%02ld:%02ld:%02ld" RESET "   ", t / 3600, (t % 3600) / 60, t % 60);
+    printf(GRIS "erreurs " "%s%d" RESET "\n\n", s->erreurs > 0 ? ROUGE : VERT, s->erreurs);
+    option(1, "Retour au menu principal", "");
+    option(2, "Quitter", GRIS);
+    printf("\n");
+    trait();
+    printf("\n");
+}

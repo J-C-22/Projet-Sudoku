@@ -42,5 +42,9 @@ void zoneSaisie(void);              // Place le curseur sous la grille et efface
 
 void finDePartie(void);             // Gère la fin de la partie (et proposera de sauvegarder).
 
+/* ---------- Fin de partie ---------- */
+
+void afficherFinPartie(Sudoku* s);  // Écran de fin : temps écoulé, erreurs, et choix 1 = menu principal / 2 = quitter
+
 
 #endif
