@@ -206,5 +206,5 @@ void afficherInfos(void){}
 // Menu de fin de partie (à compléter : proposer de sauvegarder).
 void finDePartie(void)
 {
-    printf("Fin de partie \n\n");
+    afficherMessage("Fin de partie", 1);
 }

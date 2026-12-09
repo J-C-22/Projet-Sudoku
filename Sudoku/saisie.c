@@ -10,6 +10,7 @@
 // - menuQuitter + sauvegarderPartie : en partie, 0 ouvre le menu 0 revenir / 1 quitter / 2 sauvegarder et quitter (save1.txt).
 // - continuerPartie + attendreEntree : Continuer recharge save1.txt avec initSave, message d'erreur si aucune sauvegarde.
 // - grilleComplete deplacee dans donnees, finDePartie deplacee dans affichage.
+// - finDePartie et menuQuitter utilisent afficherMessage au lieu de printf.
 
 // Valeurs de retour de menuDifficulte().
 #define DIFFICULTE_CHOISIE 0
@@ -341,43 +342,43 @@ int sauvegarderPartie(Sudoku *s)
 
 // Menu affiché quand le joueur quitte la partie (0 saisi) :
 // 0 = revenir à la partie, 1 = quitter sans sauvegarder, 2 = sauvegarder puis quitter.
-// Renvoie SAISIE_RETOUR (on revient à la partie), SAISIE_OK (partie quittée)
-// ou SAISIE_EOF (flux fermé).
+// Renvoie SAISIE_RETOUR (on revient à la partie, y compris si la sauvegarde échoue),
+// SAISIE_OK (partie quittée) ou SAISIE_EOF (flux fermé).
 int menuQuitter(Sudoku *s)
 {
     int choix;
 
-    while (1)
+    // Le menu s'affiche dans la zone de message, sous la grille.
+    afficherMessage("0 : Revenir / 1 : Quitter / 2 : Sauvegarder et quitter", 1);
+    choix = lireChoix(0, 2);
+
+    if (choix == -1)
+        return SAISIE_EOF;
+
+    // 0 saisi par erreur : on efface le menu et on revient à la partie.
+    if (choix == REVENIR_A_LA_PARTIE)
     {
-        zoneSaisie();
-        printf("0 : Revenir a la partie / 1 : Quitter sans sauvegarder / 2 : Sauvegarder et quitter\n");
-        printf("Votre choix : ");
-        choix = lireChoix(0, 2);
-
-        if (choix == -1)
-            return SAISIE_EOF;
-
-        // 0 saisi par erreur : on revient en arrière, comme dans les autres saisies.
-        if (choix == REVENIR_A_LA_PARTIE)
-            return SAISIE_RETOUR;
-
-        if (choix == QUITTER_SANS_SAUVEGARDE)
-        {
-            afficherMessage("Partie terminee, a bientot !", 1);
-            return SAISIE_OK;
-        }
-
-        // choix == QUITTER_AVEC_SAUVEGARDE
-        if (sauvegarderPartie(s))
-        {
-            afficherMessage("Partie sauvegardee, a bientot !", 1);
-            return SAISIE_OK;
-        }
-
-        // Échec de la sauvegarde : on prévient et on redemande,
-        // pour que le joueur ne perde pas sa partie sans le savoir.
-        afficherMessage("La sauvegarde a echoue.", 0);
+        afficherMessage(NULL, 1);
+        return SAISIE_RETOUR;
     }
+
+    if (choix == QUITTER_SANS_SAUVEGARDE)
+    {
+        afficherMessage("Partie terminee, a bientot !", 1);
+        return SAISIE_OK;
+    }
+
+    // choix == QUITTER_AVEC_SAUVEGARDE
+    if (sauvegarderPartie(s))
+    {
+        afficherMessage("Partie sauvegardee, a bientot !", 1);
+        return SAISIE_OK;
+    }
+
+    // Échec de la sauvegarde : on prévient et on revient à la partie,
+    // pour que le joueur ne perde pas sa partie sans le savoir.
+    afficherMessage("La sauvegarde a echoue.", 0);
+    return SAISIE_RETOUR;
 }
 
 // Déroulement d'une partie : 0 = fin de partie, 1 = saisir un chiffre.
