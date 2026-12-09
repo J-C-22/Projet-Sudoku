@@ -22,8 +22,6 @@ int saisieColonne(int *colonne, int *chiffre); // Demande la colonne (1-9), puis
 
 int saisieChiffre(int *chiffre); // Demande le chiffre (1-9). Retourne à saisieColonne si 0.
 
-void finDePartie(void); // Gère la fin de la partie (et proposera de sauvegarder).
-
 int sauvegarderPartie(Sudoku *s); // Sauvegarde la partie dans grilles/saves/ avec sauvegarderSudoku. Retourne 1 si réussi, 0 sinon.
 
 int menuQuitter(Sudoku *s); // Demande au joueur s'il revient à la partie (0), quitte sans sauvegarder (1) ou en sauvegardant (2). Retourne SAISIE_RETOUR si 0, SAISIE_OK s'il quitte.

@@ -9,6 +9,7 @@
 // Modifications (9 déc) :
 // - menuQuitter + sauvegarderPartie : en partie, 0 ouvre le menu 0 revenir / 1 quitter / 2 sauvegarder et quitter (save1.txt).
 // - continuerPartie + attendreEntree : Continuer recharge save1.txt avec initSave, message d'erreur si aucune sauvegarde.
+// - grilleComplete deplacee dans donnees, finDePartie deplacee dans affichage.
 
 // Valeurs de retour de menuDifficulte().
 #define DIFFICULTE_CHOISIE 0
@@ -328,12 +329,6 @@ int saisieLigne(int *ligne, int *colonne, int *chiffre)
     }
 }
 
-// Menu de fin de partie (à compléter : proposer de sauvegarder).
-void finDePartie(void)
-{
-    printf("Fin de partie \n\n");
-}
-
 // Sauvegarde la partie en cours dans FICHIER_SAUVEGARDE.
 // Renvoie 1 si la sauvegarde a réussi, 0 sinon.
 int sauvegarderPartie(Sudoku *s)
@@ -383,24 +378,6 @@ int menuQuitter(Sudoku *s)
         // pour que le joueur ne perde pas sa partie sans le savoir.
         afficherMessage("La sauvegarde a echoue.", 0);
     }
-}
-
-// Renvoie 1 si toutes les cases de la grille sont remplies, 0 sinon.
-static int grilleComplete(Sudoku *s)
-{
-    int valeur;
-    int i;
-    int j;
-
-    for (i = 0; i < TAILLE; i++)
-    {
-        for (j = 0; j < TAILLE; j++)
-        {
-            if (!obtenirValeur(s, i, j, &valeur) || valeur == 0)
-                return 0;
-        }
-    }
-    return 1;
 }
 
 // Déroulement d'une partie : 0 = fin de partie, 1 = saisir un chiffre.

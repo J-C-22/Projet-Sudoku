@@ -40,5 +40,7 @@ void afficherMessage(const char* texte, int succes); // Message sous la grille (
 
 void zoneSaisie(void);              // Place le curseur sous la grille et efface les anciennes questions
 
+void finDePartie(void);             // Gère la fin de la partie (et proposera de sauvegarder).
+
 
 #endif

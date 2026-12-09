@@ -99,6 +99,14 @@ int obtenirValeur(Sudoku* s, int i, int j, int *valeur);
 int placerChiffre(Sudoku* s, int i, int j, int x);
 
 /**
+ @brief Indique si toutes les cases de la grille sont remplies.
+
+ @param s Pointeur vers la partie de Sudoku.
+ @return 1 si la grille est complète, 0 sinon.
+*/
+int grilleComplete(Sudoku *s);
+
+/**
  @brief Sauvegarde une partie de Sudoku dans un fichier.
 
  La sauvegarde contient les données nécessaires pour reprendre
