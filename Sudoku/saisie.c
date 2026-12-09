@@ -8,6 +8,7 @@
 
 // Modifications (9 déc) :
 // - menuQuitter + sauvegarderPartie : en partie, 0 ouvre le menu 0 revenir / 1 quitter / 2 sauvegarder et quitter (save1.txt).
+// - continuerPartie + attendreEntree : Continuer recharge save1.txt avec initSave, message d'erreur si aucune sauvegarde.
 
 // Valeurs de retour de menuDifficulte().
 #define DIFFICULTE_CHOISIE 0
@@ -101,6 +102,36 @@ int lireChoix(int min, int max)
 }
 
 
+// Attend que le joueur appuie sur Entrée, pour lui laisser le temps de lire un message
+// avant que l'écran soit effacé.
+static void attendreEntree(void)
+{
+    char saisie[100];
+
+    printf("Appuyez sur Entree pour revenir au menu...");
+    fgets(saisie, sizeof(saisie), stdin);
+}
+
+// Reprend la partie enregistrée dans FICHIER_SAUVEGARDE.
+// Renvoie 1 si la partie a pu être reprise, 0 s'il n'y a pas de sauvegarde valide.
+static int continuerPartie(void)
+{
+    Sudoku *s = NULL;
+
+    if (!initSave(&s, FICHIER_SAUVEGARDE))
+    {
+        afficherErreur();
+        printf("Aucune partie sauvegardee. Lancez une nouvelle partie.\n\n");
+        attendreEntree();
+        return 0;
+    }
+
+    saisiePartie(s);
+
+    free(s);
+    return 1;
+}
+
 void menu(void)
 {
     int choix;
@@ -128,7 +159,10 @@ void menu(void)
                 break;
 
             case 2:
-                printf("Partie sauvegardee \n\n");
+                // Partie reprise (et terminée) : on quitte.
+                // Pas de sauvegarde : on réaffiche le menu principal.
+                if (continuerPartie())
+                    return;
                 break;
 
             case 3:
