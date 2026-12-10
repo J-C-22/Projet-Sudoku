@@ -12,6 +12,7 @@
     Inconvéniants:
     -->On redessine tout à chaque fois.
     -->On affiche pas en "temps réel" donc il faut fa  ire une action pour que les infos s'actualise.
+    --> Solution utiliser un thread pour ça et gérer les interblocage avec un mutex.
 */
 
 /* ---------- Couleurs (codes ANSI) ---------- */
@@ -37,10 +38,32 @@ static int colonneSel = 0; // 1 à 9, 0 = aucune
 static const char* message = NULL; // message sous la grille
 static int messageOk = 1; // 1 = vert, 0 = rouge
 
+/* ---------- Chrono dans le titre de la fenêtre ----------
+   Un deuxième fil d'exécution (thread) tourne en parallèle du programme.
+   Toutes les 200 ms, il écrit le temps écoulé dans le titre de la fenêtre.
+*/
 
-void effacerEcran(void){
-    printf("\x1b[2J\x1b[H"); // efface l'écran et remet le curseur en haut
+static time_t debutChrono = 0;// heure de départ de la partie (temps déjà joué compris)
+static int chronoVisible = 0;// 1 pendant une partie, 0 dans les menus
+
+#ifdef _WIN32
+static DWORD WINAPI threadChrono(LPVOID inutilise){
+    char texte[50];
+    while (1){
+        if (chronoVisible){
+            long t = (long)(time(NULL) - debutChrono);
+            sprintf(texte, "Sudoku - %02ld:%02ld:%02ld", t / 3600, (t % 3600) / 60, t % 60);
+            SetConsoleTitleA(texte);
+        }
+        else{SetConsoleTitleA("Sudoku");}
+        Sleep(200);
+    }
+    return 0;
 }
+#endif
+
+
+void effacerEcran(void){printf("\x1b[2J\x1b[H");} // efface l'écran et remet le curseur en haut
 
 
 /*
@@ -56,6 +79,7 @@ void initAffichage(void){
     DWORD mode = 0;
     GetConsoleMode(h, &mode);
     SetConsoleMode(h, mode | 0x0004);   // 0x0004 = active les couleurs ANSI
+    CreateThread(NULL, 0, threadChrono, NULL, 0, NULL); // lance le chrono du titre
 #endif
     effacerEcran();
 }
@@ -71,15 +95,14 @@ static void titre(void){
     printf(RESET "\n");
 }
 
-static void trait(void){
-    printf(MARGE CYAN "────────────────────────────────────────" RESET "\n");
-}
+static void trait(void){printf(MARGE CYAN "────────────────────────────────────────" RESET "\n");}
 
 static void option(int numero, const char* texte, const char* couleur){
     printf("                            " JAUNE "[%d]" RESET "  %s%s" RESET "\n", numero, couleur, texte);
 }
 
 void afficherMenu(){
+    chronoVisible = 0;
     effacerEcran();
     titre();
     trait();
@@ -94,6 +117,7 @@ void afficherMenu(){
 }
 
 void afficherDifficulte(){
+    chronoVisible = 0;
     effacerEcran();
     titre();
     trait();
@@ -108,64 +132,56 @@ void afficherDifficulte(){
     printf("\n");
 }
 
-void afficherErreur(){
-    printf("\n" MARGE "   " ROUGE GRAS "Erreur: " RESET);
-}
+void afficherErreur(){printf("\n" MARGE "   " ROUGE GRAS "Erreur: " RESET);}
 
 /* ---------- Partie ---------- */
 
 // Dessine une ligne (0 à 8) de la grille : son numéro puis ses 9 cases.
 static void dessinerLigne(int i){
     if (ligneSel == i + 1){printf(MARGE FOND_JAUNE " %d " RESET, i + 1);}
-    else                  {printf(MARGE JAUNE " %d " RESET, i + 1);}
-
+    else{printf(MARGE JAUNE " %d " RESET, i + 1);}
     for (int j = 0; j < TAILLE; j++){
-        int dansLigne   = (ligneSel == i + 1);
+        int dansLigne = (ligneSel == i + 1);
         int dansColonne = (colonneSel == j + 1);
 
         // Avant chaque case : un trait de bloc, ou un espace entre deux cases.
-        if (j % 3 == 0)    {printf(CYAN "│" RESET);}
+        if (j % 3 == 0){printf(CYAN "│" RESET);}
         else if (dansLigne){printf(FOND_GRIS " " RESET);}
-        else               {printf(" ");}
+        else{printf(" ");}
 
         // Couleur de la case.
-        if (dansLigne && dansColonne)       {printf(FOND_CYAN);}
-        else if (dansLigne || dansColonne)  {printf(FOND_GRIS BLANC GRAS);}
-        else if (partie->grille[i][j] == 0) {printf(GRIS);}
-        else                                {printf(BLANC GRAS);}
+        if (dansLigne && dansColonne){printf(FOND_CYAN);}
+        else if (dansLigne || dansColonne){printf(FOND_GRIS BLANC GRAS);}
+        else if (partie->grille[i][j] == 0){printf(GRIS);}
+        else{printf(BLANC GRAS);}
 
         // Contenu de la case.
         if (partie->grille[i][j] == 0){printf(" · " RESET);}
-        else                          {printf(" %d " RESET, partie->grille[i][j]);}
+        else{printf(" %d " RESET, partie->grille[i][j]);}
     }
     printf(CYAN "│" RESET "\n");
 }
 
 // Efface l'écran et dessine toute la partie. Le curseur finit sous la grille.
 static void dessinerPartie(void){
-    long t = 0;
-    obtenirTempsEcoule(partie, &t);
     effacerEcran();
 
     // Infos
-    printf("\n" MARGE CYAN GRAS "S U D O K U" RESET "      ");
-    printf(GRIS "temps " VERT "%02ld:%02ld:%02ld" RESET "   ", t / 3600, (t % 3600) / 60, t % 60);
+    printf("\n" MARGE CYAN GRAS "S U D O K U" RESET "                    "); // le temps est dans le titre de la fenêtre
     printf(GRIS "erreurs " "%s%d" RESET "\n\n", partie->erreurs > 0 ? ROUGE : VERT, partie->erreurs);
 
     // Numéros des colonnes
     printf(MARGE "   ");
-    for (int j = 0; j < TAILLE; j++){
-        if (colonneSel == j + 1){printf(" " FOND_JAUNE " %d " RESET, j + 1);}
-        else                    {printf(" " JAUNE " %d " RESET, j + 1);}
+    for(int j = 0; j < TAILLE; j++){
+        if(colonneSel == j + 1){printf(" " FOND_JAUNE " %d " RESET, j + 1);}
+        else{printf(" " JAUNE " %d " RESET, j + 1);}
     }
     printf("\n");
 
     // Grille
     printf(MARGE "   " CYAN "┌───────────┬───────────┬───────────┐" RESET "\n");
-    for (int i = 0; i < TAILLE; i++){
-        if (i == 3 || i == 6){
-            printf(MARGE "   " CYAN "├───────────┼───────────┼───────────┤" RESET "\n");
-        }
+    for(int i = 0; i < TAILLE; i++){
+        if (i == 3 || i == 6){printf(MARGE "   " CYAN "├───────────┼───────────┼───────────┤" RESET "\n");}
         dessinerLigne(i);
     }
     printf(MARGE "   " CYAN "└───────────┴───────────┴───────────┘" RESET "\n\n");
@@ -175,7 +191,7 @@ static void dessinerPartie(void){
         if (messageOk){printf(MARGE "   " VERT " %s" RESET, message);}
         else          {printf(MARGE "   " ROUGE " %s" RESET, message);}
     }
-    printf("\n\n" MARGE "   ");     // zone de saisie
+    printf("\n\n" MARGE "   ");// zone de saisie
 }
 
 void afficherPartie(Sudoku* s){
@@ -183,12 +199,14 @@ void afficherPartie(Sudoku* s){
     ligneSel = 0;
     colonneSel = 0;
     message = NULL;
+    long dejaJoue = 0;
+    obtenirTempsEcoule(s, &dejaJoue);       // utile pour une partie reprise d'une sauvegarde
+    debutChrono = time(NULL) - dejaJoue;
+    chronoVisible = 1;
     zoneSaisie();
 }
 
-void zoneSaisie(void){
-    if (partie != NULL){dessinerPartie();}
-}
+void zoneSaisie(void){if (partie != NULL){dessinerPartie();}}
 
 void afficherMessage(const char* texte, int succes){
     message = texte;
@@ -197,8 +215,8 @@ void afficherMessage(const char* texte, int succes){
 }
 
 // Ces fonctions notent seulement le changement : il sera visible au prochain zoneSaisie().
-void surlignerLigne(int ligne)      {ligneSel = ligne;}
-void surlignerColonne(int colonne)  {colonneSel = colonne;}
-void effacerSurbrillance(void)      {ligneSel = 0; colonneSel = 0;}
+void surlignerLigne(int ligne){ligneSel = ligne;}
+void surlignerColonne(int colonne){colonneSel = colonne;}
+void effacerSurbrillance(void){ligneSel = 0; colonneSel = 0;}
 void afficherCase(int ligne, int colonne){}
 void afficherInfos(void){}

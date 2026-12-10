@@ -26,7 +26,7 @@
 1793720336 c:\mes codes\sudoku\affichage.h
 	"donnees.h"
 
-1796829824 source:c:\mes codes\projet sudoku\sudoku\affichage.c
+1796892813 source:c:\mes codes\projet sudoku\sudoku\affichage.c
 	"affichage.h"
 	<windows.h>
 
@@ -43,7 +43,7 @@
 1795524582 source:c:\mes codes\projet sudoku\sudoku\donnees.c
 	"donnees.h"
 
-1796826843 source:c:\mes codes\projet sudoku\sudoku\main.c
+1796830022 source:c:\mes codes\projet sudoku\sudoku\main.c
 	"donnees.h"
 	"saisie.h"
 	"affichage.h"
