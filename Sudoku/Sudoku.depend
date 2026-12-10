@@ -26,37 +26,38 @@
 1793720336 c:\mes codes\sudoku\affichage.h
 	"donnees.h"
 
-1796120162 source:c:\mes codes\projet sudoku\sudoku\affichage.c
+1796893721 source:c:\mes codes\projet sudoku\sudoku\affichage.c
 	"affichage.h"
 	<windows.h>
 
-1796120162 c:\mes codes\projet sudoku\sudoku\affichage.h
+1796894232 c:\mes codes\projet sudoku\sudoku\affichage.h
 	"donnees.h"
 
-1795524582 c:\mes codes\projet sudoku\sudoku\donnees.h
+1796893721 c:\mes codes\projet sudoku\sudoku\donnees.h
 	<stdio.h>
 	<stdlib.h>
 	<stdbool.h>
 	<string.h>
 	<time.h>
 
-1795524582 source:c:\mes codes\projet sudoku\sudoku\donnees.c
+1796893721 source:c:\mes codes\projet sudoku\sudoku\donnees.c
 	"donnees.h"
 
-1796119383 source:c:\mes codes\projet sudoku\sudoku\main.c
+1796830022 source:c:\mes codes\projet sudoku\sudoku\main.c
 	"donnees.h"
 	"saisie.h"
 	"affichage.h"
 	<windows.h>
 
-1795161800 c:\mes codes\projet sudoku\sudoku\saisie.h
+1796893721 c:\mes codes\projet sudoku\sudoku\saisie.h
 	<stdio.h>
 	<ctype.h>
 	<limits.h>
+	<conio.h>
 	"affichage.h"
 	"donnees.h"
 
-1795524582 source:c:\mes codes\projet sudoku\sudoku\saisie.c
+1796893721 source:c:\mes codes\projet sudoku\sudoku\saisie.c
 	"saisie.h"
 	<stdio.h>
 	<ctype.h>
