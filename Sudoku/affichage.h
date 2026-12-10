@@ -150,4 +150,25 @@ void afficherCase(int ligne, int colonne);
 */
 void afficherInfos(void);
 
+/* ---------- Fin de partie ---------- */
+
+/**
+ @brief Affiche le message « Fin de partie » sous la grille.
+
+ À compléter : proposera de sauvegarder la partie.
+*/
+void finDePartie(void);
+
+/**
+ @brief Affiche l'écran de fin d'une partie terminée.
+
+ Efface l'écran, puis affiche le titre, un message de félicitations,
+ le temps de jeu et le nombre d'erreurs, ainsi que les choix
+ 1 = retour au menu principal et 2 = quitter. La question
+ « Votre choix : » est écrite ensuite par l'appelant.
+
+ @param s Pointeur vers la partie terminée.
+*/
+void afficherFinPartie(Sudoku* s);
+
 #endif
