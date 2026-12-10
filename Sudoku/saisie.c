@@ -6,6 +6,14 @@
 #include <limits.h>
 #include <string.h>
 
+// Modifications (9 déc) :
+// - menuQuitter + sauvegarderPartie : en partie, 0 ouvre le menu 0 revenir / 1 quitter / 2 sauvegarder et quitter (save1.txt).
+// - continuerPartie + attendreEntree : Continuer recharge save1.txt avec initSave, message d'erreur si aucune sauvegarde.
+// - grilleComplete deplacee dans donnees, finDePartie deplacee dans affichage.
+// - finDePartie et menuQuitter utilisent afficherMessage au lieu de printf.
+// - testerFinPartie + afficherFinPartie : grille finie -> temps, erreurs, 1 menu principal / 2 quitter (constantes PARTIE_*).
+// - saisieColonne / saisieLigne : surlignerColonne(0) / surlignerLigne(0) quand on revient en arriere.
+
 // Valeurs de retour de menuDifficulte().
 #define DIFFICULTE_CHOISIE 0
 #define RETOUR_MENU        1
@@ -14,6 +22,24 @@
 #define SAISIE_EOF        -1   // flux d'entrée fermé
 #define SAISIE_RETOUR      0   // l'utilisateur a saisi 0 : on revient en arrière
 #define SAISIE_OK          1   // saisie complète validée
+
+// Choix du menu affiché quand le joueur quitte la partie.
+#define REVENIR_A_LA_PARTIE     0
+#define QUITTER_SANS_SAUVEGARDE 1
+#define QUITTER_AVEC_SAUVEGARDE 2
+
+// Résultat d'une partie (renvoyé par saisiePartie, testerFinPartie, lancerPartie et continuerPartie).
+#define PARTIE_NON_LANCEE  0   // la grille ou la sauvegarde n'a pas pu être chargée
+#define PARTIE_EN_COURS    0   // (testerFinPartie) la grille n'est pas encore finie
+#define PARTIE_QUITTEE     1   // le joueur quitte l'application
+#define PARTIE_RETOUR_MENU 2   // le joueur veut revenir au menu principal
+
+// Choix de l'écran de fin de partie.
+#define FIN_RETOUR_MENU 1
+#define FIN_QUITTER     2
+
+// Nom du fichier de sauvegarde (placé dans grilles/saves/ par sauvegarderSudoku).
+#define FICHIER_SAUVEGARDE "save1.txt"
 
 
 int lireChoix(int min, int max)
@@ -90,6 +116,43 @@ int lireChoix(int min, int max)
 }
 
 
+// Attend que le joueur appuie sur Entrée, pour lui laisser le temps de lire un message
+// avant que l'écran soit effacé.
+static void attendreEntree(void)
+{
+    char saisie[100];
+
+    printf("Appuyez sur Entree pour revenir au menu...");
+    fgets(saisie, sizeof(saisie), stdin);
+}
+
+// Reprend la partie enregistrée dans FICHIER_SAUVEGARDE.
+// Renvoie PARTIE_NON_LANCEE s'il n'y a pas de sauvegarde valide,
+// sinon PARTIE_QUITTEE ou PARTIE_RETOUR_MENU selon le choix du joueur.
+static int continuerPartie(void)
+{
+    Sudoku *s = NULL;
+    int resultat;
+
+    if (!initSave(&s, FICHIER_SAUVEGARDE))
+    {
+        afficherErreur();
+        printf("Aucune partie sauvegardee. Lancez une nouvelle partie.\n\n");
+        attendreEntree();
+        return PARTIE_NON_LANCEE;
+    }
+
+    resultat = saisiePartie(s);
+
+    free(s);
+
+    // Flux fermé : on quitte.
+    if (resultat == SAISIE_EOF)
+        return PARTIE_QUITTEE;
+
+    return resultat;
+}
+
 void menu(void)
 {
     int choix;
@@ -117,7 +180,10 @@ void menu(void)
                 break;
 
             case 2:
-                printf("Partie sauvegardee \n\n");
+                // Le joueur quitte : on sort. Pas de sauvegarde ou
+                // retour au menu demandé : on réaffiche le menu principal.
+                if (continuerPartie() == PARTIE_QUITTEE)
+                    return;
                 break;
 
             case 3:
@@ -137,28 +203,36 @@ void menu(void)
 }
 
 // Lance une partie de la difficulté donnée.
-// Renvoie 1 si la partie a pu être lancée, 0 si la grille n'a pas pu être chargée.
+// Renvoie PARTIE_NON_LANCEE si la grille n'a pas pu être chargée,
+// sinon PARTIE_QUITTEE ou PARTIE_RETOUR_MENU selon le choix du joueur.
 static int lancerPartie(int difficulte)
 {
     Sudoku *s = NULL;
+    int resultat;
 
     if (!initSudoku(&s, "grille1.txt", difficulte))
     {
         afficherErreur();
         printf("Impossible de charger la grille.\n\n");
-        return 0;
+        return PARTIE_NON_LANCEE;
     }
 
-    saisiePartie(s);
+    resultat = saisiePartie(s);
 
     free(s);
-    return 1;
+
+    // Flux fermé : on quitte.
+    if (resultat == SAISIE_EOF)
+        return PARTIE_QUITTEE;
+
+    return resultat;
 }
 
 int menuDifficulte(void)
 {
     int choix;
     int difficulte;
+    int resultat;
 
     while (1)
     {
@@ -188,9 +262,17 @@ int menuDifficulte(void)
                 return RETOUR_MENU;
         }
 
-        // Partie lancée (et terminée) : on quitte. Sinon on réaffiche le menu.
-        if (lancerPartie(difficulte))
+        resultat = lancerPartie(difficulte);
+
+        // Le joueur veut revenir au menu principal.
+        if (resultat == PARTIE_RETOUR_MENU)
+            return RETOUR_MENU;
+
+        // Le joueur quitte l'application.
+        if (resultat == PARTIE_QUITTEE)
             return DIFFICULTE_CHOISIE;
+
+        // Grille non chargée : on réaffiche le menu de difficulté.
     }
 }
 
@@ -245,6 +327,9 @@ int saisieColonne(int *colonne, int *chiffre)
         // RETOUR : on reste ici et on redemande la colonne.
         if (resultat != SAISIE_RETOUR)
             return resultat;
+
+        // Retour depuis le chiffre : on enlève la colonne, seule la ligne reste en surbrillance.
+        surlignerColonne(0);
     }
 }
 
@@ -280,35 +365,91 @@ int saisieLigne(int *ligne, int *colonne, int *chiffre)
         // RETOUR : on reste ici et on redemande la ligne.
         if (resultat != SAISIE_RETOUR)
             return resultat;
+
+        // Retour depuis la colonne : on enlève la ligne, plus rien n'est en surbrillance.
+        surlignerLigne(0);
     }
 }
 
-// Menu de fin de partie (à compléter : proposer de sauvegarder).
-void finDePartie(void)
+// Sauvegarde la partie en cours dans FICHIER_SAUVEGARDE.
+// Renvoie 1 si la sauvegarde a réussi, 0 sinon.
+int sauvegarderPartie(Sudoku *s)
 {
-    printf("Fin de partie \n\n");
+    if (s == NULL)
+        return 0;
+
+    return sauvegarderSudoku(s, FICHIER_SAUVEGARDE);
 }
 
-// Renvoie 1 si toutes les cases de la grille sont remplies, 0 sinon.
-static int grilleComplete(Sudoku *s)
+// Menu affiché quand le joueur quitte la partie (0 saisi) :
+// 0 = revenir à la partie, 1 = quitter sans sauvegarder, 2 = sauvegarder puis quitter.
+// Renvoie SAISIE_RETOUR (on revient à la partie, y compris si la sauvegarde échoue),
+// SAISIE_OK (partie quittée) ou SAISIE_EOF (flux fermé).
+int menuQuitter(Sudoku *s)
 {
-    int valeur;
-    int i;
-    int j;
+    int choix;
 
-    for (i = 0; i < TAILLE; i++)
+    // Le menu s'affiche dans la zone de message, sous la grille.
+    afficherMessage("0 : Revenir / 1 : Quitter / 2 : Sauvegarder et quitter", 1);
+    choix = lireChoix(0, 2);
+
+    if (choix == -1)
+        return SAISIE_EOF;
+
+    // 0 saisi par erreur : on efface le menu et on revient à la partie.
+    if (choix == REVENIR_A_LA_PARTIE)
     {
-        for (j = 0; j < TAILLE; j++)
-        {
-            if (!obtenirValeur(s, i, j, &valeur) || valeur == 0)
-                return 0;
-        }
+        afficherMessage(NULL, 1);
+        return SAISIE_RETOUR;
     }
-    return 1;
+
+    if (choix == QUITTER_SANS_SAUVEGARDE)
+    {
+        afficherMessage("Partie terminee, a bientot !", 1);
+        return SAISIE_OK;
+    }
+
+    // choix == QUITTER_AVEC_SAUVEGARDE
+    if (sauvegarderPartie(s))
+    {
+        afficherMessage("Partie sauvegardee, a bientot !", 1);
+        return SAISIE_OK;
+    }
+
+    // Échec de la sauvegarde : on prévient et on revient à la partie,
+    // pour que le joueur ne perde pas sa partie sans le savoir.
+    afficherMessage("La sauvegarde a echoue.", 0);
+    return SAISIE_RETOUR;
+}
+
+// Teste si la partie est finie (grille complète).
+// Si oui, affiche l'écran de fin et demande : 1 = menu principal, 2 = quitter.
+// Renvoie PARTIE_EN_COURS, PARTIE_RETOUR_MENU, PARTIE_QUITTEE ou SAISIE_EOF.
+int testerFinPartie(Sudoku *s)
+{
+    int choix;
+
+    if (!grilleComplete(s))
+        return PARTIE_EN_COURS;
+
+    afficherFinPartie(s);
+
+    printf("Votre choix : ");
+    choix = lireChoix(1, 2);
+
+    if (choix == -1)
+        return SAISIE_EOF;
+
+    if (choix == FIN_RETOUR_MENU)
+        return PARTIE_RETOUR_MENU;
+
+    // choix == FIN_QUITTER
+    printf("Au revoir ! \n");
+    return PARTIE_QUITTEE;
 }
 
 // Déroulement d'une partie : 0 = fin de partie, 1 = saisir un chiffre.
-// Renvoie SAISIE_RETOUR (partie terminée) ou SAISIE_EOF (flux fermé).
+// Renvoie PARTIE_QUITTEE, PARTIE_RETOUR_MENU ou SAISIE_EOF (flux fermé).
 int saisiePartie(Sudoku *s)
 {
     int choix;
@@ -319,7 +460,7 @@ int saisiePartie(Sudoku *s)
     int resultat;
 
     if (s == NULL)
-        return SAISIE_RETOUR;
+        return PARTIE_QUITTEE;
 
     afficherPartie(s);
     while (1)
@@ -327,12 +468,11 @@ int saisiePartie(Sudoku *s)
         afficherInfos();
         zoneSaisie();
 
-        if (grilleComplete(s))
-        {
-            afficherMessage("Bravo, la grille est terminee !", 1);
-            finDePartie();
-            return SAISIE_RETOUR;
-        }
+        // Grille finie : écran de fin, puis menu principal ou quitter.
+        resultat = testerFinPartie(s);
+
+        if (resultat != PARTIE_EN_COURS)
+            return resultat;
 
         printf("0 : Fin de partie / 1 : Saisir un chiffre\n");
         printf("Votre choix : ");
@@ -342,10 +482,20 @@ int saisiePartie(Sudoku *s)
         if (choix == -1)
             return SAISIE_EOF;
 
+        // 0 : on demande s'il faut revenir, quitter ou sauvegarder.
         if (choix == 0)
         {
-            finDePartie();
-            return SAISIE_RETOUR;
+            resultat = menuQuitter(s);
+
+            if (resultat == SAISIE_EOF)
+                return SAISIE_EOF;
+
+            // Partie quittée (avec ou sans sauvegarde) : fin de partie.
+            if (resultat == SAISIE_OK)
+                return PARTIE_QUITTEE;
+
+            // SAISIE_RETOUR : le joueur revient à la partie, on reboucle.
+            continue;
         }
 
         // choix == 1 : saisie ligne -> colonne -> chiffre.

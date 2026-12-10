@@ -177,6 +177,24 @@ int obtenirValeur(Sudoku* s, int i, int j, int *valeur){
     return 1;
 }
 
+// Renvoie 1 si toutes les cases de la grille sont remplies, 0 sinon.
+int grilleComplete(Sudoku *s)
+{
+    int valeur;
+    int i;
+    int j;
+
+    for (i = 0; i < TAILLE; i++)
+    {
+        for (j = 0; j < TAILLE; j++)
+        {
+            if (!obtenirValeur(s, i, j, &valeur) || valeur == 0)
+                return 0;
+        }
+    }
+    return 1;
+}
+
 int sauvegarderSudoku(Sudoku* s, char* nomFichier)
 {
     // Vérification des arguments
